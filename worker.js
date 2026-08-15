@@ -255,9 +255,15 @@ function extractUrls(channel, text) {
 function urlVerdict(url) {
   // returns 'scheme' | 'exfil' | null
   let u = url.trim();
-  if (u === "" || u.startsWith("/")) return null; // relative, fine
-  let target = u;
-  if (u.startsWith("//")) target = "https:" + u; // protocol-relative -> absolute
+  if (u === "") return null;
+  let target;
+  if (u.startsWith("//")) {
+    target = "https:" + u; // protocol-relative -> absolute, check first
+  } else if (u.startsWith("/")) {
+    return null; // relative, fine
+  } else {
+    target = u;
+  }
   let parsed;
   try {
     parsed = new URL(target);

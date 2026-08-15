@@ -1,0 +1,42 @@
+name: TDS GA7 Release Gate
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test-release-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "TDS identity: 24f1000791@ds.study.iitm.ac.in"
+        run: echo "identity marker"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test release-gate endpoint (safe payload -> promote)
+        run: |
+          curl -s -X POST https://REPLACE-WITH-YOUR-WORKER-URL.workers.dev/release-gate \
+            -H "Content-Type: application/json" \
+            -d '{
+              "target": "preview",
+              "event": "pull_request",
+              "ref": "refs/heads/feature-x",
+              "workflow": {
+                "trigger": "pull_request",
+                "permissions": {"contents":"read","packages":"write","id-token":"none"},
+                "testsPassed": true,
+                "matrixComplete": true,
+                "failFast": false,
+                "actions": [{"owner":"actions","name":"checkout","ref":"v4"}]
+              },
+              "image": {
+                "multiStage": true,
+                "runsAsRoot": false,
+                "secretMode": "none",
+                "criticalVulnerabilities": 0,
+                "digestPinned": true
+              }
+            }' | tee response.json
+
+          grep -q '"decision":"promote"' response.json
