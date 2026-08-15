@@ -16,7 +16,7 @@ jobs:
 
       - name: Test release-gate endpoint (safe payload -> promote)
         run: |
-          curl -s -X POST https://REPLACE-WITH-YOUR-WORKER-URL.workers.dev/release-gate \
+          curl -s -X POST https://a7-1.24f1000791.workers.dev/release-gate \
             -H "Content-Type: application/json" \
             -d '{
               "target": "preview",
