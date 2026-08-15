@@ -16,27 +16,41 @@ jobs:
 
       - name: Test release-gate endpoint (safe payload -> promote)
         run: |
-          curl -s -X POST https://REPLACE-WITH-YOUR-WORKER-URL.workers.dev/release-gate \
-            -H "Content-Type: application/json" \
-            -d '{
-              "target": "preview",
-              "event": "pull_request",
-              "ref": "refs/heads/feature-x",
-              "workflow": {
-                "trigger": "pull_request",
-                "permissions": {"contents":"read","packages":"write","id-token":"none"},
-                "testsPassed": true,
-                "matrixComplete": true,
-                "failFast": false,
-                "actions": [{"owner":"actions","name":"checkout","ref":"v4"}]
-              },
-              "image": {
-                "multiStage": true,
-                "runsAsRoot": false,
-                "secretMode": "none",
-                "criticalVulnerabilities": 0,
-                "digestPinned": true
-              }
-            }' | tee response.json
+          node --input-type=module <<'NODE' | tee response.json
+          import { readFile } from "node:fs/promises";
+
+          const source = await readFile("./worker.js", "utf8");
+          const mod = await import(`data:text/javascript,${encodeURIComponent(source)}`);
+
+          const payload = {
+            target: "preview",
+            event: "pull_request",
+            ref: "refs/heads/feature-x",
+            workflow: {
+              trigger: "pull_request",
+              permissions: { contents: "read", packages: "write", "id-token": "none" },
+              testsPassed: true,
+              matrixComplete: true,
+              failFast: false,
+              actions: [{ owner: "actions", name: "checkout", ref: "v4" }]
+            },
+            image: {
+              multiStage: true,
+              runsAsRoot: false,
+              secretMode: "none",
+              criticalVulnerabilities: 0,
+              digestPinned: true
+            }
+          };
+
+          const request = new Request("https://example.com/release-gate", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+
+          const response = await mod.default.fetch(request);
+          console.log(await response.text());
+          NODE
 
           grep -q '"decision":"promote"' response.json
